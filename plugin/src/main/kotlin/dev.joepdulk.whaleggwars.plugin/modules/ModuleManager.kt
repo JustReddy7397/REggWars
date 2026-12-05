@@ -1,0 +1,47 @@
+package dev.joepdulk.whaleggwars.plugin.modules
+
+import com.google.common.io.Files
+import dev.joepdulk.whaleggwars.plugin.api.module.Module
+import dev.joepdulk.whaleggwars.plugin.language.LanguageModule
+import dev.joepdulk.whaleggwars.plugin.utilities.Utilities
+import java.io.File
+
+class ModuleManager {
+
+    val modules: ArrayList<Module> = ArrayList()
+
+    fun start() {
+        registerModule(LanguageModule())
+
+
+        for (module in modules) {
+            module.onEnable()
+            println("Enabled module: ${module.getModuleName()}")
+        }
+    }
+
+    fun stop() {
+        for (module in modules) {
+            module.onDisable()
+            println("Disabled module: ${module.getModuleName()}")
+        }
+    }
+
+    private fun registerModule(module: Module) {
+        modules += module
+    }
+
+    private fun registerModule(file: File) {
+        try {
+            val modules = Utilities.findModules(file)
+
+            for (module in modules) {
+                val instance = module.getDeclaredConstructor().newInstance() as Module
+                registerModule(instance)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+}
