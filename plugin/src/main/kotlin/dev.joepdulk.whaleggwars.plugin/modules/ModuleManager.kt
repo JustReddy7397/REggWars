@@ -1,6 +1,5 @@
 package dev.joepdulk.whaleggwars.plugin.modules
 
-import com.google.common.io.Files
 import dev.joepdulk.whaleggwars.plugin.api.module.Module
 import dev.joepdulk.whaleggwars.plugin.language.LanguageModule
 import dev.joepdulk.whaleggwars.plugin.utilities.Utilities
@@ -12,7 +11,6 @@ class ModuleManager {
 
     fun start() {
         registerModule(LanguageModule())
-
 
         for (module in modules) {
             module.onEnable()

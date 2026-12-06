@@ -6,12 +6,8 @@ abstract class Module {
 
     abstract fun onEnable()
 
+    abstract fun onReload()
+
     abstract fun onDisable()
-
-    fun poop() {
-        println("poop")
-    }
-
-
 
 }

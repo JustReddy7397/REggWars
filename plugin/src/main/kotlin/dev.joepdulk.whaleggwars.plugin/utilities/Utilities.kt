@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 import java.io.File
 import dev.joepdulk.whaleggwars.plugin.api.module.Module
+import org.bukkit.command.CommandSender
 import org.bukkit.configuration.file.YamlConfiguration
 import java.io.InputStreamReader
 import java.net.URL
