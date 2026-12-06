@@ -1,5 +1,7 @@
 package dev.joepdulk.whaleggwars.plugin
 
+import dev.joepdulk.whaleggwars.plugin.api.ApiProvider
+import dev.joepdulk.whaleggwars.plugin.api.EggWarsProvider
 import dev.joepdulk.whaleggwars.plugin.config.Config
 import dev.joepdulk.whaleggwars.plugin.modules.ModuleManager
 import org.bukkit.plugin.java.JavaPlugin
@@ -14,6 +16,7 @@ class WhaleEggWars : JavaPlugin() {
 
     override fun onEnable() {
         plugin = this
+        EggWarsProvider.setAPI(ApiProvider())
         settingsConfig = Config("settings.yml")
         moduleManager = ModuleManager()
 

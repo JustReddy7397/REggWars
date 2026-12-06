@@ -8,7 +8,6 @@ import dev.joepdulk.whaleggwars.plugin.utilities.TextBuilder
 import net.kyori.adventure.title.Title
 import org.bukkit.command.CommandSender
 import org.bukkit.configuration.file.FileConfiguration
-import java.io.File
 import java.time.Duration
 
 class LanguageImpl(val config: FileConfiguration, val id: String) : Language {
