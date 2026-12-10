@@ -7,15 +7,17 @@ interface ShopItem {
 
     val id: String
     val item: ItemStack
-    val price: ShopPrice?
-    val amount: Int
+    var price: ShopPrice?
+    var amount: Int
     val slot: Int
+        get() = slots[0]
     val slots: IntArray
     val shouldColor: Boolean
     val isDummy: Boolean
     val canQuickBuy: Boolean
-    val isCustomItem: Boolean
-    val customItem: ItemStack? // TODO
+    var isCustomItem: Boolean
+    var customItem: ItemStack? // TODO
+    val actions: List<String>?
 
     fun give(gui: ShopGui, player: GamePlayer, shift: Boolean)
 

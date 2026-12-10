@@ -1,20 +1,24 @@
 package dev.joepdulk.whaleggwars.plugin.model.item
 
-import dev.joepdulk.whaleggwars.plugin.model.item.datatypes.UUIDDataType
+import com.destroystokyo.paper.profile.PlayerProfile
+import com.destroystokyo.paper.profile.ProfileProperty
+import dev.joepdulk.whaleggwars.plugin.model.item.datatypes.CustomPersistentDataType
 import dev.joepdulk.whaleggwars.plugin.utilities.builder.LoreBuilder
 import dev.joepdulk.whaleggwars.plugin.utilities.builder.TextBuilder
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.*
+import io.papermc.paper.persistence.PersistentDataContainerView
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import org.bukkit.Bukkit
 import org.bukkit.Color
 import org.bukkit.Material
-import org.bukkit.NamespacedKey
 import org.bukkit.attribute.Attribute
 import org.bukkit.attribute.AttributeModifier
 import org.bukkit.enchantments.Enchantment
+import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemFlag
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
@@ -23,7 +27,7 @@ import org.bukkit.potion.PotionEffectType
 import org.checkerframework.checker.index.qual.NonNegative
 import org.checkerframework.common.value.qual.IntRange
 import org.jetbrains.annotations.UnknownNullability
-import java.util.UUID
+import java.util.*
 import java.util.function.Consumer
 
 
@@ -320,7 +324,7 @@ class ItemStackBuilder(var itemStack: ItemStack) {
         return this
     }
 
-    fun setArmorColor(hexColor: String?): ItemStackBuilder {
+    fun setArmorColor(hexColor: String): ItemStackBuilder {
         return setArmorColor(hexToRGB(hexColor))
     }
 
@@ -329,29 +333,96 @@ class ItemStackBuilder(var itemStack: ItemStack) {
         return this
     }
 
+    @Suppress("UNCHECKED_CAST")
     fun setCustomData(key: String, value: Any): ItemStackBuilder {
-        val nskey = NamespacedKey("eggwars", key)
+        val nskey = CustomPersistentDataType.getNameSpacedKey(key)
 
         itemStack.editPersistentDataContainer {
             when (value) {
                 is String -> it.set(nskey, PersistentDataType.STRING, value)
                 is UUID -> {
-                    val keyType = NamespacedKey("eggwars", "${key}Type")
+                    val keyType = CustomPersistentDataType.getNameSpacedKey("${key}Type")
                     it.set(keyType, PersistentDataType.STRING, "UUID");
-                    it.set(keyType, UUID, value);
+                    it.set(nskey, CustomPersistentDataType.uuid, value);
                 }
+
                 is Double -> it.set(nskey, PersistentDataType.DOUBLE, value)
                 is Long -> it.set(nskey, PersistentDataType.LONG, value)
                 is Int -> it.set(nskey, PersistentDataType.INTEGER, value)
                 is Boolean -> it.set(nskey, PersistentDataType.BOOLEAN, value)
+                is ItemStack -> {
+                    val keyType = CustomPersistentDataType.getNameSpacedKey("${key}Type")
+                    it.set(keyType, PersistentDataType.STRING, "ItemStack")
+                    it.set(nskey, CustomPersistentDataType.itemStack, value)
+                }
 
+                is Enum<*> -> {
+                    val enumClass = value.declaringJavaClass as Class<*>
+                    val dataType = CustomPersistentDataType.asEnum(enumClass as Class<Nothing>)
+                    it.set(nskey, dataType as PersistentDataType<String, Enum<*>>, value)
+                }
+
+                is List<*> -> {
+                    val keyType = CustomPersistentDataType.getNameSpacedKey("${key}Type")
+                    it.set(keyType, PersistentDataType.STRING, "List")
+                    it.set(nskey, PersistentDataType.STRING, value.joinToString(","))
+                }
             }
         }
 
+        return this
+    }
 
+    fun setCustomData(pdc: PersistentDataContainerView?): ItemStackBuilder {
+        if (pdc != null) {
+            itemStack.editPersistentDataContainer { pdc.copyTo(it, true) }
+        }
 
         return this
     }
+
+    fun setSkullOwner(player: Player?): ItemStackBuilder {
+        if (player == null || itemStack.type != Material.PLAYER_HEAD) {
+            return this
+        }
+
+
+        setCustomData("skullOwner", player.uniqueId)
+        val playerProfile: PlayerProfile = player.playerProfile
+        val resolvableProfile: ResolvableProfile = ResolvableProfile.resolvableProfile(playerProfile)
+        itemStack.setData(DataComponentTypes.PROFILE, resolvableProfile)
+        return this
+    }
+
+    fun setSkullTexture(texture: String?): ItemStackBuilder {
+        if (texture == null || itemStack.type != Material.PLAYER_HEAD) {
+            return this
+        }
+
+        setCustomData("skullTexture", texture)
+        val profile = Bukkit.createProfile(UUID.randomUUID())
+        profile.setProperty(ProfileProperty("textures", texture))
+        val resolvableProfile: ResolvableProfile = ResolvableProfile.resolvableProfile(profile)
+        itemStack.setData(DataComponentTypes.PROFILE, resolvableProfile)
+        return this
+    }
+
+    fun hasPersistentData(key: String, type: PersistentDataType<*, *>): Boolean {
+        val nskey = CustomPersistentDataType.getNameSpacedKey(key)
+        return itemStack.persistentDataContainer.has(nskey, type)
+    }
+
+    fun <P : Any, T : Any> getPersistentData(key: String, type: PersistentDataType<P, T>
+    ): T? {
+        val nskey = CustomPersistentDataType.getNameSpacedKey(key)
+        return itemStack.persistentDataContainer.get(nskey, type)
+    }
+
+    fun build(): ItemStack {
+        return itemStack
+    }
+
+
 
     companion object {
 
@@ -359,9 +430,15 @@ class ItemStackBuilder(var itemStack: ItemStack) {
             return ItemStackBuilder(stack, true)
         }
 
-        val UUID: PersistentDataType<ByteArray, UUID> = UUIDDataType()
-
-        fun <E : Enum<E>> asEnum(enumClazz: Class<E>) : PersistentDataType<String, E> {
+        fun hexToRGB(hexColor: String): Color {
+            var hexColor = hexColor
+            if (hexColor.startsWith("#")) {
+                hexColor = hexColor.substring(1)
+            }
+            val r = hexColor.substring(0, 2).toInt(16)
+            val g = hexColor.substring(2, 4).toInt(16)
+            val b = hexColor.substring(4, 6).toInt(16)
+            return Color.fromRGB(r, g, b)
         }
 
 
