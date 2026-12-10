@@ -2,6 +2,8 @@
 dependencies {
     implementation(project(":WhaleEggWars-API"))
     paperweight.paperDevBundle("26.3.build.+")
+    implementation(platform("org.mongodb:mongodb-driver-bom:5.15.0"))
+    implementation("org.mongodb:mongodb-driver-sync")
 }
 
 shadow {

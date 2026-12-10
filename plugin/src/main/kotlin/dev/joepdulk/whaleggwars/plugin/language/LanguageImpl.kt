@@ -1,23 +1,23 @@
 package dev.joepdulk.whaleggwars.plugin.language
 
-import dev.joepdulk.whaleggwars.plugin.api.entity.IGamePlayer
+import dev.joepdulk.whaleggwars.plugin.api.entity.GamePlayer
 import dev.joepdulk.whaleggwars.plugin.api.language.Language
 import dev.joepdulk.whaleggwars.plugin.api.language.Message
 import dev.joepdulk.whaleggwars.plugin.api.language.Replacable
-import dev.joepdulk.whaleggwars.plugin.utilities.TextBuilder
+import dev.joepdulk.whaleggwars.plugin.utilities.builder.TextBuilder
 import net.kyori.adventure.title.Title
 import org.bukkit.command.CommandSender
 import org.bukkit.configuration.file.FileConfiguration
 import java.time.Duration
 
-class LanguageImpl(val config: FileConfiguration, val id: String) : Language {
+class LanguageImpl(val config: FileConfiguration, override val id: String) : Language {
 
-    override fun sendMessage(player: IGamePlayer, message: Message) {
+    override fun sendMessage(player: GamePlayer, message: Message) {
         sendMessage(player, message, *emptyArray())
     }
 
     override fun sendMessage(
-        player: IGamePlayer,
+        player: GamePlayer,
         message: Message,
         vararg replaceables: Replacable
     ) {
@@ -103,7 +103,7 @@ class LanguageImpl(val config: FileConfiguration, val id: String) : Language {
     }
 
     override fun sendTitle(
-        player: IGamePlayer,
+        player: GamePlayer,
         title: Message,
         subtitle: Message
     ) {
@@ -111,7 +111,7 @@ class LanguageImpl(val config: FileConfiguration, val id: String) : Language {
     }
 
     override fun sendTitle(
-        player: IGamePlayer,
+        player: GamePlayer,
         title: Message,
         subtitle: Message,
         vararg replaceables: Replacable
@@ -143,14 +143,14 @@ class LanguageImpl(val config: FileConfiguration, val id: String) : Language {
     }
 
     override fun sendActionBar(
-        player: IGamePlayer,
+        player: GamePlayer,
         message: Message
     ) {
         sendActionBar(player, message, *emptyArray())
     }
 
     override fun sendActionBar(
-        player: IGamePlayer,
+        player: GamePlayer,
         message: Message,
         vararg replaceables: Replacable
     ) {

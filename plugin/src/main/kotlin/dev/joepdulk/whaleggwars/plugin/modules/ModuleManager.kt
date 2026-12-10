@@ -42,4 +42,13 @@ class ModuleManager {
         }
     }
 
+    fun <T : Module> getModule(moduleClass: Class<T>): T? {
+        for (module in modules) {
+            if (moduleClass.isInstance(module)) {
+                return moduleClass.cast(module)
+            }
+        }
+        return null
+    }
+
 }
