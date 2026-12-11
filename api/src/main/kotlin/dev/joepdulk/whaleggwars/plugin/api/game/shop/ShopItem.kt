@@ -11,7 +11,7 @@ interface ShopItem {
     var amount: Int
     val slot: Int
         get() = slots[0]
-    val slots: IntArray
+    var slots: IntArray
     val shouldColor: Boolean
     val isDummy: Boolean
     val canQuickBuy: Boolean
