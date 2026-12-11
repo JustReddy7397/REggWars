@@ -422,8 +422,6 @@ class ItemStackBuilder(var itemStack: ItemStack) {
         return itemStack
     }
 
-
-
     companion object {
 
         fun copy(stack: ItemStack): ItemStackBuilder {

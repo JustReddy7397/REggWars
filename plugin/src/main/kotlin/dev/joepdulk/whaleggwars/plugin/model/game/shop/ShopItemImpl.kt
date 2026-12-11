@@ -5,13 +5,17 @@ import dev.joepdulk.whaleggwars.plugin.api.game.shop.ShopGui
 import dev.joepdulk.whaleggwars.plugin.api.game.shop.ShopItem
 import dev.joepdulk.whaleggwars.plugin.api.game.shop.ShopPrice
 import dev.joepdulk.whaleggwars.plugin.model.item.ItemStackBuilder
+import dev.joepdulk.whaleggwars.plugin.model.item.datatypes.CustomPersistentDataType
+import dev.joepdulk.whaleggwars.plugin.utilities.Utilities
 import io.papermc.paper.registry.RegistryAccess
 import io.papermc.paper.registry.RegistryKey
 import net.kyori.adventure.key.Key
 import org.bukkit.Material
 import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.inventory.ItemStack
+import org.bukkit.persistence.PersistentDataType
 import java.util.*
+import kotlin.jvm.optionals.getOrNull
 
 class ShopItemImpl : ShopItem {
 
@@ -25,7 +29,7 @@ class ShopItemImpl : ShopItem {
     override val canQuickBuy: Boolean
     override var isCustomItem: Boolean = false
     override var customItem: ItemStack? = null
-    override val actions: List<String>?
+    override var actions: List<String> = listOf()
 
     constructor(material: Material) {
         id = material.name
@@ -62,6 +66,7 @@ class ShopItemImpl : ShopItem {
                 }
             }
         }
+        builder.setCustomData("itemId", id)
         item = builder.build()
         slots = intArrayOf(0)
         shouldColor = false
@@ -104,7 +109,7 @@ class ShopItemImpl : ShopItem {
                 }
             }
         }
-
+        builder.setCustomData("itemId", id)
         item = builder.build()
         canQuickBuy = section.getBoolean("quick-buy", false)
 
@@ -148,7 +153,7 @@ class ShopItemImpl : ShopItem {
                 this.customItem = null
             }
         }
-        
+
     }
 
     override fun give(
@@ -156,6 +161,109 @@ class ShopItemImpl : ShopItem {
         player: GamePlayer,
         shift: Boolean
     ) {
-        TODO("Not yet implemented")
+
+        if (shift && canQuickBuy) {
+            TODO("Quickbuy GUI not impl yet")
+        }
+
+        for (action in actions) {
+            val split = action.split(":")
+
+            if (split[0].lowercase() == "category") {
+               TODO("Shop categories and manager not impl yet")
+            }
+
+
+            if (!isDummy && split[0].lowercase() == "give") {
+                if (!hasEnough(player)) {
+                    // Player does not have enough items to buy this shop item
+                    // TODO - send message
+                    return
+                }
+
+                val bukkitPlayer = player.getPlayer().getOrNull() ?: return
+                val inventory = bukkitPlayer.inventory
+
+
+                var builder: ItemStackBuilder
+
+                if (!isCustomItem) {
+                    builder = ItemStackBuilder(item)
+                    if (item.itemMeta.hasEnchants()) {
+                        for ((enchant, level) in item.itemMeta.enchants) {
+                            builder.addEnchantment(enchant, level)
+                        }
+                    }
+
+                    if (shouldColor) {
+                        val team = player.gameTeam ?: return
+                        val color = team.team.color
+                        val type = Utilities.getWoolMaterialByColor(color)
+                        builder.setMaterial(type)
+                    }
+
+                    builder.setAmount(amount)
+                    take(player)
+                    inventory.addItem(builder.build())
+                } else {
+                    TODO("Custom item logic not implemented yet")
+                }
+
+            }
+
+        }
+
+    }
+
+    private fun hasEnough(player: GamePlayer): Boolean {
+        val bukkitPlayer = player.getPlayer().getOrNull() ?: return false
+        val price = requireNotNull(price) { "Shop item has no price" }
+        val inventory = bukkitPlayer.inventory
+
+        if (!inventory.contains(price.material)) return false
+
+        val itemIdKey = CustomPersistentDataType.getNameSpacedKey("itemId")
+        var amount = 0
+
+        for (item in inventory.contents) {
+            if (item == null) continue
+
+            val itemId = item.persistentDataContainer
+                .get(itemIdKey, PersistentDataType.STRING)
+
+            if (itemId == id) {
+                amount += item.amount
+                if (amount >= price.price) return true
+            }
+        }
+
+        return amount >= price.price
+    }
+
+    private fun take(player: GamePlayer) {
+        val bukkitPlayer = player.getPlayer().getOrNull() ?: return
+        val price = requireNotNull(price) { "Shop item has no price" }
+        val inventory = bukkitPlayer.inventory
+
+        val itemIdKey = CustomPersistentDataType.getNameSpacedKey("itemId")
+        var remaining = price.price
+
+        for (item in inventory.contents) {
+            if (item == null) continue
+
+            val itemId = item.persistentDataContainer
+                .get(itemIdKey, PersistentDataType.STRING)
+
+            if (itemId == id) {
+                if (item.amount >= remaining) {
+                    item.amount -= remaining
+                    return
+                } else {
+                    remaining -= item.amount
+                    item.amount = 0
+                }
+            }
+        }
+        bukkitPlayer.updateInventory()
     }
 }

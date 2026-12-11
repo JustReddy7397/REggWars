@@ -5,7 +5,9 @@ import org.bukkit.entity.Player
 import java.io.File
 import dev.joepdulk.whaleggwars.plugin.api.module.Module
 import org.bukkit.Bukkit
+import org.bukkit.Color
 import org.bukkit.Location
+import org.bukkit.Material
 import org.bukkit.command.CommandSender
 import org.bukkit.configuration.file.YamlConfiguration
 import java.io.InputStreamReader
@@ -70,6 +72,29 @@ object Utilities {
                 }
         }
         return classes
+    }
+
+    fun getWoolMaterialByColor(color: Color): Material {
+        return when (color) {
+            Color.RED -> Material.RED_WOOL
+            Color.BLUE -> Material.BLUE_WOOL
+            Color.GREEN -> Material.GREEN_WOOL
+            Color.YELLOW -> Material.YELLOW_WOOL
+            Color.AQUA -> Material.LIGHT_BLUE_WOOL
+            Color.PURPLE -> Material.PURPLE_WOOL
+            Color.WHITE -> Material.WHITE_WOOL
+            Color.BLACK -> Material.BLACK_WOOL
+            Color.ORANGE -> Material.ORANGE_WOOL
+            Color.GRAY -> Material.GRAY_WOOL
+            Color.LIME -> Material.LIME_WOOL
+            Color.MAROON -> Material.RED_WOOL
+            Color.NAVY -> Material.BLUE_WOOL
+            Color.OLIVE -> Material.GREEN_WOOL
+            Color.SILVER -> Material.LIGHT_GRAY_WOOL
+            Color.TEAL -> Material.CYAN_WOOL
+            Color.FUCHSIA -> Material.PINK_WOOL
+            else -> Material.WHITE_WOOL
+        }
     }
 
 }

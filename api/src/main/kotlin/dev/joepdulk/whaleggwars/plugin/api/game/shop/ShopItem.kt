@@ -17,7 +17,7 @@ interface ShopItem {
     val canQuickBuy: Boolean
     var isCustomItem: Boolean
     var customItem: ItemStack? // TODO
-    val actions: List<String>?
+    var actions: List<String>
 
     fun give(gui: ShopGui, player: GamePlayer, shift: Boolean)
 
