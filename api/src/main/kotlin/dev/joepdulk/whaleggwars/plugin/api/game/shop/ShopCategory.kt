@@ -4,6 +4,6 @@ interface ShopCategory {
 
     val category: String
     val items: List<ShopItem>
-    val gui: ShopGui
+    val gui: ShopGui?
 
 }

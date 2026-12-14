@@ -9,5 +9,6 @@ interface PlayerProfile {
     val cachedName: String
 
     var settings: PlayerSettings
+    var quickBuy: MutableMap<Int, String>
 
 }

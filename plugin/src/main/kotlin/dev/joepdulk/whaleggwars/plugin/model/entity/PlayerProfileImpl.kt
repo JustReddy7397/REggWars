@@ -8,5 +8,6 @@ import java.util.UUID
 class PlayerProfileImpl(override val uniqueId: UUID, override val cachedName: String) : PlayerProfile {
 
     override var settings: PlayerSettings = PlayerSettingsImpl()
+    override var quickBuy: MutableMap<Int, String> = mutableMapOf()
 
 }

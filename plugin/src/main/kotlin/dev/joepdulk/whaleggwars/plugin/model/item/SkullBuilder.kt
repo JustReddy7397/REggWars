@@ -21,7 +21,7 @@ class SkullBuilder(var uniqueId: UUID?, var texture: String?) {
     fun getItemStack(
         overrideName: String?,
         loreBuilder: LoreBuilder?,
-        customModelData: Int
+        customModelData: Float
     ): CompletableFuture<ItemStack> {
         val future = CompletableFuture<ItemStack>()
 
@@ -33,23 +33,23 @@ class SkullBuilder(var uniqueId: UUID?, var texture: String?) {
             }
 
             if (loreBuilder != null) {
-                builder.setLore(loreBuilder.build())
+                builder.setLore(loreBuilder)
             }
 
             builder.setCustomModelData(customModelData)
 
 
             if (texture != null) {
-                return builder.setSkullTexture(texture).setCustomModelData(customModelData).build();
+                return@completeAsync builder.setSkullTexture(texture).setCustomModelData(customModelData).build();
             }
 
             val player = Bukkit.getPlayer(uniqueId!!);
 
             if (player != null) {
-                return builder.setSkullOwner(player).build();
+                return@completeAsync builder.setSkullOwner(player).build();
             }
 
-            return builder.setSkullTexture(fetchTexture()).build();
+            return@completeAsync builder.setSkullTexture(fetchTexture()).build();
         }
 
 

@@ -2,6 +2,7 @@ package dev.joepdulk.whaleggwars.plugin.modules
 
 import dev.joepdulk.whaleggwars.plugin.api.module.Module
 import dev.joepdulk.whaleggwars.plugin.language.LanguageModule
+import dev.joepdulk.whaleggwars.plugin.plugin
 import dev.joepdulk.whaleggwars.plugin.utilities.Utilities
 import java.io.File
 
@@ -11,6 +12,7 @@ class ModuleManager {
 
     fun start() {
         registerModule(LanguageModule())
+        registerModule(ShopModule(plugin.settingsConfig.config))
 
         for (module in modules) {
             module.onEnable()

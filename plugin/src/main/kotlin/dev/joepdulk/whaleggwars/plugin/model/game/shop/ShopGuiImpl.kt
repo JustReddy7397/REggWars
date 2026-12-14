@@ -3,6 +3,7 @@ package dev.joepdulk.whaleggwars.plugin.model.game.shop
 import dev.joepdulk.whaleggwars.plugin.api.entity.GamePlayer
 import dev.joepdulk.whaleggwars.plugin.api.game.shop.ShopGui
 import dev.joepdulk.whaleggwars.plugin.api.game.shop.ShopItem
+import dev.joepdulk.whaleggwars.plugin.plugin
 import dev.joepdulk.whaleggwars.plugin.utilities.builder.TextBuilder
 import org.bukkit.Bukkit
 import org.bukkit.Material
@@ -16,8 +17,10 @@ class ShopGuiImpl(private val config: FileConfiguration) : ShopGui, InventoryHol
     private val itemList: MutableMap<Int, ShopItem> = mutableMapOf()
     override val items: List<ShopItem> = itemList.values.toList()
     private val quickBuy: MutableMap<Int, ShopItem> = mutableMapOf()
-    private val inventory: Inventory = Bukkit.createInventory(this,
-        config.getInt("rows") * 9, TextBuilder.text(config.getString("title")!!).build())
+    private val inventory: Inventory = Bukkit.createInventory(
+        this,
+        config.getInt("rows") * 9, TextBuilder.text(config.getString("title")!!).build()
+    )
 
     init {
         loadItems()
@@ -43,8 +46,14 @@ class ShopGuiImpl(private val config: FileConfiguration) : ShopGui, InventoryHol
         val bukkitPlayer = player.getPlayer().getOrNull() ?: return
         bukkitPlayer.openInventory(inventory)
         if (config.isSet("quick-buy-slots")) {
-            val internalQuickBuy = mutableMapOf<Int, ShopItem>()
-            // TODO - Load quickbuy stuff
+            val section = plugin.settingsConfig.config.getConfigurationSection("gui.quickBuy") ?: return
+            val item = ShopItemImpl(section, "emptyslot.")
+            for (slot in config.getIntegerList("quick-buy-slots")) {
+                quickBuy[slot] = item
+                inventory.setItem(slot, item.item)
+            }
+
+            loadQuickBuy(player.profile.quickBuy)
         }
     }
 
@@ -54,7 +63,10 @@ class ShopGuiImpl(private val config: FileConfiguration) : ShopGui, InventoryHol
         for (key in keySection.getKeys(false)) {
             val section = keySection.getConfigurationSection(key) ?: continue
             val id = section.getString("id") ?: continue
-            val shopItem: ShopItem = ShopItemImpl(Material.BARREL) // TODO
+            val shopItem = plugin.moduleManager
+                .getModule(dev.joepdulk.whaleggwars.plugin.modules.ShopModule::class.java)
+                ?.getItemById(id)
+                ?: continue
             for (slot in shopItem.slots) {
                 itemList[slot] = shopItem
                 inventory.setItem(slot, shopItem.item)
@@ -64,7 +76,10 @@ class ShopGuiImpl(private val config: FileConfiguration) : ShopGui, InventoryHol
 
     private fun loadQuickBuy(items: Map<Int, String>) {
         for ((slot, id) in items) {
-            val shopItem: ShopItem = ShopItemImpl(Material.BARREL) ?: continue // TODO
+            val shopItem = plugin.moduleManager
+                .getModule(dev.joepdulk.whaleggwars.plugin.modules.ShopModule::class.java)
+                ?.getItemById(id)
+                ?: continue
             val stack = inventory.getItem(slot) ?: continue
             if (stack.type != Material.RED_STAINED_GLASS_PANE) {
                 continue
