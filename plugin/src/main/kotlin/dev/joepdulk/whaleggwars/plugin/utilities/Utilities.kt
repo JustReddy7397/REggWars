@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 import java.io.File
 import dev.joepdulk.whaleggwars.plugin.api.module.Module
+import dev.joepdulk.whaleggwars.plugin.plugin
 import org.bukkit.Bukkit
 import org.bukkit.Color
 import org.bukkit.Location
@@ -11,11 +12,13 @@ import org.bukkit.Material
 import org.bukkit.command.CommandSender
 import org.bukkit.configuration.file.YamlConfiguration
 import java.io.InputStreamReader
+import java.lang.reflect.Modifier
 import java.net.URL
 import java.net.URLClassLoader
 import java.util.jar.JarFile
 
 object Utilities {
+    private val moduleClassLoaders = mutableListOf<URLClassLoader>()
 
     fun Player.sendLanguageMessage(message: Component) {
         sendMessage { message }
@@ -37,41 +40,69 @@ object Utilities {
     }
 
     fun findModules(file: File): List<Class<out Module>> {
-        val classes: MutableList<Class<out Module>> = mutableListOf()
-
         val jarUrl = file.toURI().toURL()
 
         JarFile(file).use { jarFile ->
-            URLClassLoader(arrayOf(jarUrl), javaClass.classLoader)
-                .use { loader ->
-                    val addonEntryYml = jarFile.getEntry("addon.yml") ?: return classes
-
-                    var mainClassName: String? = null
-
-                    jarFile.getInputStream(addonEntryYml)
-                        .use { inputStream ->
-                            InputStreamReader(inputStream).use { reader ->
-                                val config = YamlConfiguration.loadConfiguration(reader)
-                                mainClassName = config.getString("main-class")
-                            }
-                        }
-
-
-                    if (mainClassName.isNullOrEmpty()) {
-                        return classes
-                    }
-
-                    try {
-                        val loadedClass = Class.forName(mainClassName, true, loader)
-                        if (Module::class.java.isAssignableFrom(loadedClass)) {
-                            classes += loadedClass.asSubclass(Module::class.java)
-                        }
-                    } catch (e: ClassNotFoundException) {
-                    } catch (e: NoClassDefFoundError) {
-                    }
+            val addonEntryYml = jarFile.getEntry("addon.yml") ?: return emptyList()
+            val packageName = jarFile.getInputStream(addonEntryYml).use { inputStream ->
+                InputStreamReader(inputStream).use { reader ->
+                    YamlConfiguration.loadConfiguration(reader).getString("package")
                 }
+            }
+
+            if (packageName.isNullOrEmpty()) {
+                return emptyList()
+            }
+
+            val packagePath = "${packageName.replace('.', '/')}/"
+            val loader = URLClassLoader(arrayOf(jarUrl), javaClass.classLoader)
+            var keepLoaderOpen = false
+
+            try {
+                val classes = jarFile.entries().asSequence()
+                    .filter { !it.isDirectory && it.name.startsWith(packagePath) && it.name.endsWith(".class") }
+                    .map { it.name.removeSuffix(".class").replace('/', '.') }
+                    .mapNotNull { className ->
+                        try {
+                            Class.forName(className, false, loader)
+                        } catch (e: ClassNotFoundException) {
+                            plugin.logger.warning("Could not load module class $className from ${file.name}: ${e.message}")
+                            null
+                        } catch (e: LinkageError) {
+                            plugin.logger.warning("Could not load module class $className from ${file.name}: ${e.message}")
+                            null
+                        }
+                    }
+                    .filter {
+                        Module::class.java.isAssignableFrom(it) &&
+                            !it.isInterface &&
+                            !Modifier.isAbstract(it.modifiers)
+                    }
+                    .map { it.asSubclass(Module::class.java) }
+                    .toList()
+
+                if (classes.isNotEmpty()) {
+                    moduleClassLoaders += loader
+                    keepLoaderOpen = true
+                }
+                return classes
+            } finally {
+                if (!keepLoaderOpen) {
+                    loader.close()
+                }
+            }
         }
-        return classes
+    }
+
+    fun closeModuleClassLoaders() {
+        moduleClassLoaders.forEach { loader ->
+            try {
+                loader.close()
+            } catch (e: java.io.IOException) {
+                plugin.logger.warning("Could not close module class loader: ${e.message}")
+            }
+        }
+        moduleClassLoaders.clear()
     }
 
     fun getWoolMaterialByColor(color: Color): Material {

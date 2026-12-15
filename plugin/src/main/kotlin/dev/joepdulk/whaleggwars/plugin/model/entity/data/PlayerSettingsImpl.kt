@@ -8,7 +8,7 @@ import dev.joepdulk.whaleggwars.plugin.plugin
 
 class PlayerSettingsImpl : PlayerSettings {
 
-    override var language: Language? = plugin.moduleManager.getModule(LanguageModule::class.java)!!
+    override var language: Language? = plugin.moduleManager.getModule(LanguageModule::class.java)
         .get("english")
 
 }

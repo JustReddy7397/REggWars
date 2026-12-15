@@ -99,9 +99,7 @@ class MongoStorage(uri: String) : Storage {
         profile.settings.language = if (languageId == null) {
             null
         } else {
-            val languages = requireNotNull(
-                plugin.moduleManager.getModule(LanguageModule::class.java)
-            )
+            val languages = plugin.moduleManager.getModule(LanguageModule::class.java)
             requireNotNull(languages.get(languageId)) {
                 "Unknown language: $languageId"
             }

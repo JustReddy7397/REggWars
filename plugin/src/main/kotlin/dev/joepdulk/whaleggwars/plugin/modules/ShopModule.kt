@@ -77,6 +77,10 @@ class ShopModule(private val config: FileConfiguration) : Module() {
         customShopItems.clear()
     }
 
+    fun registerCustomShopItem(customItem: CustomShopItem) {
+        customShopItems[customItem.id] = customItem
+    }
+
     private fun loadShops() {
         shopFolder.listFiles()
             ?.filter { it.isFile && it.name.endsWith("_shop.yml") }

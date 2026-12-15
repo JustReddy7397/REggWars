@@ -21,9 +21,13 @@ class ModuleManager {
     }
 
     fun stop() {
-        for (module in modules) {
-            module.onDisable()
-            println("Disabled module: ${module.getModuleName()}")
+        try {
+            for (module in modules) {
+                module.onDisable()
+                println("Disabled module: ${module.getModuleName()}")
+            }
+        } finally {
+            Utilities.closeModuleClassLoaders()
         }
     }
 
@@ -44,13 +48,13 @@ class ModuleManager {
         }
     }
 
-    fun <T : Module> getModule(moduleClass: Class<T>): T? {
+    fun <T : Module> getModule(moduleClass: Class<T>): T {
         for (module in modules) {
             if (moduleClass.isInstance(module)) {
                 return moduleClass.cast(module)
             }
         }
-        return null
+        throw IllegalArgumentException("Module not found: ${moduleClass.name}")
     }
 
 }

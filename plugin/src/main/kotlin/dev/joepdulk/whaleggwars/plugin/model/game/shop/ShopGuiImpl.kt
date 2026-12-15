@@ -65,7 +65,7 @@ class ShopGuiImpl(private val config: FileConfiguration) : ShopGui, InventoryHol
             val id = section.getString("id") ?: continue
             val shopItem = plugin.moduleManager
                 .getModule(dev.joepdulk.whaleggwars.plugin.modules.ShopModule::class.java)
-                ?.getItemById(id)
+                .getItemById(id)
                 ?: continue
             for (slot in shopItem.slots) {
                 itemList[slot] = shopItem
@@ -78,7 +78,7 @@ class ShopGuiImpl(private val config: FileConfiguration) : ShopGui, InventoryHol
         for ((slot, id) in items) {
             val shopItem = plugin.moduleManager
                 .getModule(dev.joepdulk.whaleggwars.plugin.modules.ShopModule::class.java)
-                ?.getItemById(id)
+                .getItemById(id)
                 ?: continue
             val stack = inventory.getItem(slot) ?: continue
             if (stack.type != Material.RED_STAINED_GLASS_PANE) {
